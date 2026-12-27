@@ -17,7 +17,7 @@ app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 
-API_KEY = os.environ.get("OPENWEATHER_API_KEY")
+API_KEY = not_found.append(f"{city}: {response.get('message')} Key length: {len(API_KEY)}")
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
 
 
