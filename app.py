@@ -58,7 +58,7 @@ def analyze():
                 }
                 weather_list.append(new_city_data)
             else:
-                not_found.append(city)
+                not_found.append(f"{city}: {response.get('message')}")
         except Exception as e:
             not_found.append(city)
             print(f"Error fetching {city}: {type(e).__name__}")
