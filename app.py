@@ -10,7 +10,7 @@ from reportlab.lib import colors
 
 app = Flask(__name__)
 # The Secret Key is what allows the 'Session' (Shopping Cart) to work safely
-app.secret_key = "babatunde_abass_hub_2026"
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 
 # --- MOBILE & HOME SCREEN SESSION SETTINGS ---
 # Ensures the phone doesn't delete your data when the app closes
@@ -18,7 +18,7 @@ app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 
 API_KEY = os.environ.get("OPENWEATHER_API_KEY")
-BASE_URL = "http://api.openweathermap.org/data/2.5/weather"
+BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
 
 
 @app.route('/')
@@ -26,7 +26,8 @@ def home():
     # If starting fresh, ensure list is empty
     if 'weather_list' not in session:
         session['weather_list'] = []
-    return render_template('index.html', weather_list=session['weather_list'])
+    return render_template('index.html', weather_list=session['weather_list'],
+                           units=session.get('units', 'metric'), missing=[])
 
 
 @app.route('/analyze', methods=['POST'])
@@ -34,16 +35,18 @@ def analyze():
     # RESET: Clear the previous search results immediately
     session['weather_list'] = []
 
-    raw_cities = request.form.get('city')
-    units = request.form.get('unit', 'metric')
-    city_names = [c.strip() for c in raw_cities.split(',') if c.strip()]
+    raw_cities = request.form.get('city', '')
+    units = 'imperial' if request.form.get('unit') == 'imperial' else 'metric'
+    session['units'] = units
+    city_names = [c.strip() for c in raw_cities.split(',') if c.strip()][:10]
 
     weather_list = []
+    not_found = []
 
     for city in city_names:
         params = {'q': city, 'appid': API_KEY, 'units': units}
         try:
-            response = requests.get(BASE_URL, params=params).json()
+            response = requests.get(BASE_URL, params=params, timeout=10).json()
             if response.get('cod') == 200:
                 new_city_data = {
                     'city': response['name'],
@@ -54,25 +57,32 @@ def analyze():
                     'lon': response['coord']['lon']
                 }
                 weather_list.append(new_city_data)
+            else:
+                not_found.append(city)
         except Exception as e:
-            print(f"Error fetching {city}: {e}")
+            not_found.append(city)
+            print(f"Error fetching {city}: {type(e).__name__}")
+
+    missing = not_found
 
     # SAVE & FORCE SYNC for mobile devices
     session['weather_list'] = weather_list
     session.permanent = True
     session.modified = True
 
-    return render_template('index.html', weather_list=weather_list)
+    return render_template('index.html', weather_list=weather_list,
+                           units=units, missing=missing)
 
 
 @app.route('/download_pdf')
 def download_pdf():
     weather_list = session.get('weather_list', [])
+    symbol = '°F' if session.get('units') == 'imperial' else '°C'
     buffer = io.BytesIO()
     c = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
 
-    img_path = "profile.jpg"
+    img_path = os.path.join(app.root_path, "profile.jpg")
 
     # 1. Background Image (Full Page)
     if os.path.exists(img_path):
@@ -108,7 +118,7 @@ def download_pdf():
     # 4. Weather Data Table
     data = [["City", "Temp", "Weather Condition"]]
     for item in weather_list:
-        data.append([item['city'], f"{item['temp']}°C", item['desc']])
+        data.append([item['city'], f"{item['temp']}{symbol}", item['desc']])
 
     table = Table(data, colWidths=[130, 80, 240])
     table.setStyle(TableStyle([

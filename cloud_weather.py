@@ -8,11 +8,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # --- CONFIGURATION (Check these carefully!) ---
-API_KEY = os.getenv('WEATHER_API_KEY')
+API_KEY = os.getenv('OPENWEATHER_API_KEY') or os.getenv('WEATHER_API_KEY')
 CITIES = ['Lagos', 'London', 'New York']
 SENDER_EMAIL = os.getenv('EMAIL_USER')
 SENDER_PASSWORD = os.getenv('EMAIL_PASS')
-RECEIVER_EMAIL = "tunthey@yahoo.com"
+RECEIVER_EMAIL = os.getenv('EMAIL_TO') or SENDER_EMAIL
 
 
 def get_weather_summary():

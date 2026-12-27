@@ -1,8 +1,9 @@
+import os
 import requests
 import random
 
 # 1. Configuration
-API_KEY = "aad4cbdae56d6d693c4f99064fe46dcd"
+API_KEY = os.environ.get("OPENWEATHER_API_KEY")
 
 
 # 2. Expanded Global Pools

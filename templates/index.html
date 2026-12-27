@@ -25,9 +25,14 @@
     <div style="text-align:center; margin-top:20px;">
         <form method="POST" action="/analyze">
             <input type="text" name="city" placeholder="Lagos, Dubai, Spain..." required style="padding:12px; width:350px; border-radius:5px; border:1px solid #ccc;">
+            <select name="unit" style="padding:12px;">
+                <option value="metric">°C</option>
+                <option value="imperial" {% if units == 'imperial' %}selected{% endif %}>°F</option>
+            </select>
             <button type="submit" class="btn" style="background:#1e3799;">Analyze</button>
             <a href="/" class="btn" style="background:#555;">Reset</a>
         </form>
+        {% if missing %}<p style="color:#c0392b;">No data for: {{ missing|join(', ') }}</p>{% endif %}
     </div>
 
     <div id="map"></div>
@@ -37,7 +42,7 @@
             {% for w in weather_list %}
             <div class="card">
                 <div><b>{{ w.city }}</b><br>{{ w.desc }}</div>
-                <div style="font-size:22px;">{{ w.temp }}°C</div>
+                <div style="font-size:22px;">{{ w.temp }}{{ '°F' if units == 'imperial' else '°C' }}</div>
                 <img src="https://openweathermap.org/img/wn/{{ w.icon }}.png">
             </div>
             {% endfor %}
@@ -70,9 +75,9 @@
             new Chart(document.getElementById('barChart'), {
                 type: 'bar',
                 data: {
-                    labels: [{% for w in weather_list %} "{{ w.city }}", {% endfor %}],
+                    labels: [{% for w in weather_list %} {{ w.city|tojson }}, {% endfor %}],
                     datasets: [{ 
-                        label: 'Temp (°C)', 
+                        label: 'Temp ({{ '°F' if units == 'imperial' else '°C' }})', 
                         data: [{% for w in weather_list %} {{ w.temp }}, {% endfor %}], 
                         backgroundColor: '#1e3799' 
                     }]
